@@ -39,8 +39,9 @@ BASE ?= http://localhost:8788
 e2e:
 	zsh tests/e2e.sh $(BASE)
 
+# The server uses only the standard library, so it also runs before `make venv`.
 serve:
-	$(PY) web/serve.py
+	$(if $(wildcard $(PY)),$(PY),python3) web/serve.py
 
 clean:
 	rm -rf .venv data/insar/*/hyp3_products mintpy_run __pycache__ .pytest_cache

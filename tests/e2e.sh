@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Behavioral e2e for the sinkmap.ph web map (143 checks) via agent-browser.
+# Behavioral e2e for the sinkmap.ph web map (145 checks) via agent-browser.
 # Drives the real map and asserts loading, the sink-lapse slider/play, the flood
 # overlays, exposure, place cards, the surprising-findings panel (acceleration /
 # tilt / compound-exposure layers + callouts), the story rail (preview/commit/walk/
@@ -232,6 +232,16 @@ chk base_fail_finding "(function(){document.querySelectorAll('#flist .fcard')[0]
 chk base_fail_callouts "document.querySelectorAll('.callout').length===2"
 chk base_fail_sink "(function(){document.getElementById('mode-l').click();return window.__diag.overlay['metro-manila'].indexOf('lapse')>=0})()"
 agent-browser network unroute '**/tiles.openfreemap.org/**' >/dev/null 2>&1
+# the style arrives but its tiles do not: the page must not report a working base map
+basefail(){ # name  url pattern to refuse
+  agent-browser network route "$2" --abort >/dev/null 2>&1
+  agent-browser open "$BASE" >/dev/null 2>&1
+  for i in {1..40}; do [ "$(ev 'window.__diag&&window.__diag.ready&&!!map.getLayer("water")&&window.__diag.base!=="loading"')" = "true" ] && break; agent-browser wait 300 >/dev/null 2>&1; done
+  chk "$1" "[!!map.getLayer('water'),__diag.base,__diag.layers,__diag.findingLayers].join()" "true,failed,7,4"
+  agent-browser network unroute "$2" >/dev/null 2>&1
+}
+basefail base_tile_list_fails '**/tiles.openfreemap.org/planet'
+basefail base_tiles_fail '**/tiles.openfreemap.org/planet/**'
 # a base map that never answers is worse than one that fails, because nothing reports an error
 HUNG="${AGENT_BROWSER_SESSION:-default}-hung"
 agent-browser --session "$HUNG" --init-script "${0:A:h}/base-never-arrives.js" open "$BASE" >/dev/null 2>&1

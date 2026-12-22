@@ -307,6 +307,12 @@ window.map = map;  // exposed for diagnostics / e2e
 async function loadBase(){
   try {
     const base = await (await fetch("https://tiles.openfreemap.org/styles/positron")).json();
+    // the style alone draws nothing: the base map is ok once one of its tiles has loaded
+    map.on("sourcedata", e=>{ if (e.tile && e.sourceId in base.sources) window.__diag.base = "ok"; });
+    map.on("error", e=>{
+      console.warn("map error:", e.error);  // MapLibre stops logging errors once a page listens for them
+      if (e.sourceId in base.sources && window.__diag.base !== "ok") window.__diag.base = "failed";
+    });
     map.setGlyphs(base.glyphs); map.setSprite(base.sprite);
     for (const [id, src] of Object.entries(base.sources)) map.addSource(id, src);
     for (const ly of base.layers){
@@ -315,7 +321,6 @@ async function loadBase(){
       if (ly["source-layer"] === "place") ly.paint["text-color"] = "#5b6b75";  // quieter than our own labels
       map.addLayer(ly, "base-end");  // under the data, whichever arrives first
     }
-    window.__diag.base = "ok";
   } catch(e){ window.__diag.base = "failed"; console.warn("base map failed:", e); }
 }
 
