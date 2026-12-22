@@ -45,7 +45,7 @@
   #lapse-ctl .row{ margin-top:0; }
   #play{ border:1px solid var(--line); background:#fff; border-radius:6px; width:30px; height:30px; cursor:pointer; }
   #slider{ flex:1; }
-  #frame-date{ font-size:12px; color:var(--muted); min-width:56px; text-align:right; }
+  #frame-date{ font-size:12px; color:var(--muted); line-height:1.35; margin-top:4px; width:0; min-width:100%; }  /* wraps, never widens the panel */
   /* place card */
   #card{ display:none; top:64px; right:12px; width:300px; max-width:calc(100% - 24px); padding:0; overflow:hidden; }
   #card .c-h{ padding:13px 15px 10px; border-bottom:1px solid var(--line); }
@@ -174,7 +174,8 @@
   </div>
   <div id="lapse-ctl" style="display:none;">
     <div class="row"><button id="play" aria-label="play">&#9654;</button>
-      <input id="slider" type="range" min="0" max="7" value="7" aria-label="time" /><span id="frame-date"></span></div>
+      <input id="slider" type="range" min="0" max="7" value="7" aria-label="time" /></div>
+    <div id="frame-date"></div>
   </div>
 </div>
 
@@ -237,7 +238,7 @@ const CN = {
     confidence: "Confidence", flood: "On flood-prone ground", background: "vs all measured ground",
     limited: "Coherence-limited", limited_body: "The satellite signal here is too decorrelated over this area for a reliable rate with this method. It would need persistent-scatterer InSAR or a tighter urban area.",
     go: "Validated", measured: "Measured (coverage-gated)", marginal: "Provisional, marginal coverage",
-    mode_v: "Rate", mode_l: "Watch it sink",
+    mode_v: "Rate", mode_l: "Watch it sink", lapse_pick: "Select a city to see how far it sank",
     legend_lapse: "Cumulative ground motion since 2016", sink_more: "more sinking", rise_more: "rising",
     floods: "Recent flood extents (Sentinel-1)",
     exposure: "Buildings on fast-sinking ground",
@@ -259,7 +260,7 @@ const CN = {
     confidence: "Kumpiyansa", flood: "Sa lupang madaling bahain", background: "kumpara sa lahat ng sinukat",
     limited: "Limitado ang kohirensiya", limited_body: "Masyadong magulo ang signal ng satellite dito para sa maaasahang bilis sa pamamaraang ito. Kailangan ng persistent-scatterer InSAR o mas masikip na lugar-urban.",
     go: "Napatunayan", measured: "Sinukat (batay sa saklaw)", marginal: "Pansamantala, kulang ang saklaw",
-    mode_v: "Bilis", mode_l: "Panoorin lumubog",
+    mode_v: "Bilis", mode_l: "Panoorin lumubog", lapse_pick: "Pumili ng lungsod para makita kung gaano ito lumubog",
     legend_lapse: "Naipong paggalaw ng lupa mula 2016", sink_more: "mas lumulubog", rise_more: "tumataas",
     floods: "Saklaw ng kamakailang baha (Sentinel-1)",
     exposure: "Mga gusali sa mabilis lumulubog na lupa",
@@ -332,6 +333,7 @@ function applyLang(){
     document.getElementById(id).textContent = c[key];
   document.getElementById("mode-v").textContent = c.mode_v;
   document.getElementById("mode-l").textContent = c.mode_l;
+  updateFrameLabel();
   document.getElementById("en").classList.toggle("on", LANG==="en");
   document.getElementById("tl").classList.toggle("on", LANG==="tl");
   document.getElementById("fen").classList.toggle("on", LANG==="en");
@@ -414,7 +416,7 @@ function layoutMobile(){
     mb.style.bottom = (h+10)+"px"; lg.style.bottom = (h+10)+"px";
   } else { mb.style.bottom = ""; lg.style.bottom = ""; }
   // the map credit goes above the legend on phones, because the rail covers the bottom corner
-  const top = lg.getBoundingClientRect().top;
+  const top = Math.min(lg.getBoundingClientRect().top, mb.getBoundingClientRect().top);
   document.querySelector(".maplibregl-ctrl-bottom-right").style.bottom = mob && top ? (window.innerHeight-top)+"px" : "";
 }
 window.addEventListener("resize", layoutMobile);
@@ -478,11 +480,25 @@ function setOverlay(){
     window.__diag.overlay[c.id] = url;
   }
 }
-function updateFrameLabel(){
-  const f = (CITIES[0] && CITIES[0].lapse) ? CITIES[0].lapse[FRAME] : null;
-  window.__diag.frame = FRAME;
-  if (f) document.getElementById("frame-date").textContent = `${f.date} · ${Math.abs(f.cum_mm)} mm`;
+let PICKED;  // the city whose card is open, or null for a place without a measurement
+// the city that the visitor looks at: the open card, or the nearest one in view on a close map
+function lapseCity(){
+  if (PICKED !== undefined) return PICKED;
+  if (map.getZoom() < 8) return null;  // the whole country opens at 7.5 or less
+  const v = map.getBounds(), m = map.getCenter(), k = Math.cos(m.lat*Math.PI/180);
+  const far = c=>Math.hypot((c.center[0]-m.lng)*k, c.center[1]-m.lat);
+  return CITIES.filter(({bounds:b})=>b.west < v.getEast() && b.east > v.getWest() && b.south < v.getNorth() && b.north > v.getSouth())
+    .sort((a,b)=>far(a)-far(b))[0] || null;
 }
+function updateFrameLabel(){
+  window.__diag.frame = FRAME;
+  if (!CITIES[0] || !CITIES[0].lapse) return;
+  const c = lapseCity(), f = (c || CITIES[0]).lapse[FRAME];  // every city has the same dates
+  const more = c ? `${NAMES[c.id]||c.id} · ${Math.abs(f.cum_mm)} mm` : (PICKED === null ? "" : CN[LANG].lapse_pick);
+  document.getElementById("frame-date").textContent = f.date + (more && ` · ${more}`);
+  layoutMobile();
+}
+map.on("moveend", updateFrameLabel);
 function stopPlay(){ if (playing){ clearInterval(playing); playing=null; window.__diag.playing=false; document.getElementById("play").innerHTML="&#9654;"; } }
 function setMode(m){
   MODE = m; window.__diag.mode = m;
@@ -539,7 +555,7 @@ function showCity(c){
   if (c.peak_mm_yr && c.peak_mm_yr > c.rate_mm_yr*1.5)
     h += `<div class="note">Localized hotspot up to ${c.peak_mm_yr} ${t.peryr} (likely coastal reclamation).</div>`;
   document.getElementById("cd-body").innerHTML = h;
-  card.style.display="block"; document.body.classList.add("cardopen"); layoutMobile();
+  card.style.display="block"; document.body.classList.add("cardopen"); PICKED = c; updateFrameLabel();
 }
 
 function showLimited(x){
@@ -548,9 +564,9 @@ function showLimited(x){
   document.getElementById("cd-rate").innerHTML = `<small>${t.limited}</small>`;
   document.getElementById("cd-body").innerHTML =
     `<span class="badge b-lim">${t.limited}</span><div class="note">${t.limited_body}</div>`;
-  card.style.display="block"; document.body.classList.add("cardopen"); layoutMobile();
+  card.style.display="block"; document.body.classList.add("cardopen"); PICKED = null; updateFrameLabel();
 }
-function closeCard(){ document.getElementById("card").style.display="none"; document.body.classList.remove("cardopen"); layoutMobile(); }
+function closeCard(){ document.getElementById("card").style.display="none"; document.body.classList.remove("cardopen"); PICKED = undefined; updateFrameLabel(); }
 document.getElementById("cd-close").onclick = closeCard;
 
 // find-your-city: jump to a measured city or a coherence-limited marker

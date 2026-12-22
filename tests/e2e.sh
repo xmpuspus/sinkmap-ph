@@ -48,7 +48,8 @@ http asset_bacolod "data/velocity/bacolod.png" 200
 http asset_tacloban "data/velocity/tacloban.png" 200
 
 # --- map layers present ---
-for i in {1..30}; do [ "$(ev "window.__diag.base==='ok'&&map.areTilesLoaded()")" = "true" ] && break; agent-browser wait 500 >/dev/null 2>&1; done
+# the map places its labels a moment after the last tile, so the wait includes them
+for i in {1..30}; do [ "$(ev "window.__diag.base==='ok'&&map.areTilesLoaded()&&map.queryRenderedFeatures({layers:['label_city','label_country_1']}).length>0")" = "true" ] && break; agent-browser wait 500 >/dev/null 2>&1; done
 chk basemap "window.__diag.base" ok
 chk basemap_draws_sea "map.queryRenderedFeatures({layers:['water']}).length>0"
 chk basemap_draws_labels "map.queryRenderedFeatures({layers:['label_city','label_city_capital','label_town','label_country_1','label_country_2','label_country_3']}).length>0"
@@ -97,7 +98,30 @@ chk sink_starts_2016 "window.__diag.frame===0"
 chk sink_overlay_swapped "window.__diag.overlay['metro-manila'].indexOf('lapse')>=0"
 chk sink_ctl_visible "document.getElementById('lapse-ctl').style.display" block
 chk slider_swaps_frame "(function(){var s=document.getElementById('slider');s.value=3;s.dispatchEvent(new Event('input'));return window.__diag.overlay['metro-manila'].indexOf('/03.png')>=0})()"
+# the number belongs to the city on screen, never to the first city in the file
+# (Legazpi's card is open here, and Legazpi has no measurement)
+at(){ # slider step  what to do first  -> the readout
+  echo "(function(){var s=document.getElementById('slider');s.value=$1;s.dispatchEvent(new Event('input'));$2;return document.getElementById('frame-date').innerText})()"
+}
+chk readout_unmeasured_place "$(at 7 '')" 2025-10
+ev "document.querySelectorAll('.pin')[0].click()" >/dev/null
 chk readout_has_mm "document.getElementById('frame-date').innerText.toLowerCase().indexOf('mm')>=0"
+chk readout_cebu_101 "$(at 7 "document.querySelectorAll('.pin')[1].click()")" "2025-10·Cebu/Mandaue·101mm"
+chk readout_dagupan_151 "$(at 7 "document.querySelectorAll('.pin')[3].click()")" "2025-10·Dagupan/Pangasinan·151mm"
+chk readout_all_7_own_values "CITIES.map(function(c,i){document.querySelectorAll('.pin')[i].click();return document.getElementById('frame-date').innerText==='2025-10 · '+NAMES[c.id]+' · '+Math.abs(c.lapse[7].cum_mm)+' mm'}).join()" "true,true,true,true,true,true,true"
+chk readout_near_cebu "$(at 7 "document.getElementById('cd-close').click();map.jumpTo({center:[123.9,10.3],zoom:11})")" "2025-10·Cebu/Mandaue·101mm"
+chk readout_near_bacolod "$(at 7 "map.jumpTo({center:[122.9,10.68],zoom:10})")" "2025-10·Bacolod/Negros·92mm"
+chk readout_near_no_city "$(at 7 "map.jumpTo({center:[118.7,9.8],zoom:9})").slice(0,7)+/ mm/.test(document.getElementById('frame-date').innerText)" 2025-10false
+chk readout_country "$(at 7 "map.jumpTo({center:[121.6,13.2],zoom:5.4})")" "2025-10·Selectacitytoseehowfaritsank"
+chk readout_country_tl "$(at 7 "document.getElementById('tl').click()")" "2025-10·Pumilinglungsodparamakitakunggaanoitolumubog"
+chk readout_cebu_tl "$(at 7 "map.jumpTo({center:[123.9,10.3],zoom:11})")" "2025-10·Cebu/Mandaue·101mm"
+# on a phone the longest name must fit beside the legend and leave the map credit in view
+agent-browser set viewport 390 844 >/dev/null 2>&1; agent-browser wait 400 >/dev/null 2>&1
+ev "map.jumpTo({center:[120.95,14.46],zoom:11})" >/dev/null
+chk readout_phone_fits "(function(){var m=document.getElementById('modebar').getBoundingClientRect(),l=document.getElementById('legend').getBoundingClientRect(),f=document.getElementById('frame-date');return f.innerText.indexOf('Cavite')>0&&m.right<=l.left&&f.scrollWidth<=f.clientWidth})()"
+chk readout_phone_credit "$CREDIT"
+agent-browser set viewport 1280 720 >/dev/null 2>&1; agent-browser wait 400 >/dev/null 2>&1
+ev "$(at 3 "document.getElementById('en').click()")" >/dev/null
 chk glow_hidden_in_sink "map.getLayoutProperty('e-metro-manila','visibility')" none
 chk play_starts "(function(){document.getElementById('play').click();return window.__diag.playing})()"
 agent-browser wait 2200 >/dev/null 2>&1
