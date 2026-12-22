@@ -32,6 +32,10 @@ Building footprints
   Microsoft Building Footprints and/or Google Open Buildings and/or Overture
   Maps Foundation, per their respective open licenses.
 
+Base map
+  OpenFreeMap, OpenMapTiles, and OpenStreetMap contributors (ODbL).
+  https://openfreemap.org/
+
 Published subsidence rates used for validation
   Aslan et al. (2024), "Ground subsidence in major Philippine metropolitan
   cities from 2014 to 2020," International Journal of Applied Earth Observation

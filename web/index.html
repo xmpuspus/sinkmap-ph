@@ -145,6 +145,8 @@
     #rail .r-blurb{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     #rail .r-foot{ font-size:10px; }
     #rail-open{ left:auto; right:12px; bottom:12px; transform:none; }
+    .maplibregl-ctrl-attrib{ font-size:10px; }
+    .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{ display:none; }  /* phones pinch to zoom */
     #findings{ width:auto; right:12px; top:12px; bottom:auto; height:74%; }
   }
   @media (prefers-reduced-motion: reduce){ *{ scroll-behavior:auto !important; } }
@@ -276,7 +278,7 @@ let RAIL_I = 0;
 window.__diag = { ready:false, cities:0, layers:0, mode:"v", frame:0, playing:false, overlay:{}, floods:0,
   findings:0, findingLayers:0, activeFinding:null,
   findingLayerVisible:{ accel:false, tilt:false, compound:false }, callouts:0,
-  railOpen:true, railIndex:0, findingsError:false };
+  railOpen:true, railIndex:0, findingsError:false, base:"loading" };
 
 const NAMES = {
   "metro-manila":"Metro Manila / Bulacan", "cebu-mandaue":"Cebu / Mandaue",
@@ -286,20 +288,36 @@ const NAMES = {
 };
 const LIMPOS = { legazpi:[123.745,13.14], davao:[125.5,7.07], "cagayan-de-oro":[124.655,8.495] };
 
+// The map starts on plain land color and gets its base map later. With the base map in the
+// first style, a slow or failed base map would stop the "load" event and every data layer.
 const map = new maplibregl.Map({
   container: "map",
   style: {
     version: 8,
-    sources: { carto: { type:"raster",
-      tiles:["https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-             "https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"],
-      tileSize:256, attribution:"© OpenStreetMap, © CARTO" } },
-    layers: [{ id:"carto", type:"raster", source:"carto" }]
+    sources: {},
+    layers: [{ id:"land", type:"background", paint:{ "background-color":"#fafaf8" } },
+             { id:"base-end", type:"background", layout:{ visibility:"none" } }]
   },
   center: [121.6, 13.2], zoom: 5.4, attributionControl: true,
 });
 map.addControl(new maplibregl.NavigationControl({showCompass:false}), "bottom-right");
 window.map = map;  // exposed for diagnostics / e2e
+
+// OpenFreeMap works without a key. Its tile file has the attribution that the map control shows.
+async function loadBase(){
+  try {
+    const base = await (await fetch("https://tiles.openfreemap.org/styles/positron")).json();
+    map.setGlyphs(base.glyphs); map.setSprite(base.sprite);
+    for (const [id, src] of Object.entries(base.sources)) map.addSource(id, src);
+    for (const ly of base.layers){
+      if (ly.type === "background") continue;
+      if (ly.id === "water") ly.paint["fill-color"] = "#d4dadc";
+      if (ly["source-layer"] === "place") ly.paint["text-color"] = "#5b6b75";  // quieter than our own labels
+      map.addLayer(ly, "base-end");  // under the data, whichever arrives first
+    }
+    window.__diag.base = "ok";
+  } catch(e){ window.__diag.base = "failed"; console.warn("base map failed:", e); }
+}
 
 function applyLang(){
   const c = CN[LANG];
@@ -321,6 +339,7 @@ function setLegend(){
   document.getElementById("t-legend").textContent = MODE==="l" ? c.legend_lapse : c.legend;
   document.getElementById("t-sink").textContent = MODE==="l" ? c.sink_more : c.sink;
   document.getElementById("t-rise").textContent = MODE==="l" ? c.rise_more : c.rise;
+  layoutMobile();  // the legend height changes with its text
 }
 document.getElementById("en").onclick = ()=>{ LANG="en"; applyLang(); };
 document.getElementById("tl").onclick = ()=>{ LANG="tl"; applyLang(); };
@@ -389,6 +408,9 @@ function layoutMobile(){
     const h = Math.round(rail.getBoundingClientRect().height);
     mb.style.bottom = (h+10)+"px"; lg.style.bottom = (h+10)+"px";
   } else { mb.style.bottom = ""; lg.style.bottom = ""; }
+  // the map credit goes above the legend on phones, because the rail covers the bottom corner
+  const top = lg.getBoundingClientRect().top;
+  document.querySelector(".maplibregl-ctrl-bottom-right").style.bottom = mob && top ? (window.innerHeight-top)+"px" : "";
 }
 window.addEventListener("resize", layoutMobile);
 function railStep(d){
@@ -545,6 +567,7 @@ function buildFindCity(data){
 }
 
 map.on("load", async ()=>{
+  loadBase();  // no await: the data does not wait for the base map
   const data = await (await fetch("data/cities.json")).json();
   CITIES = data.cities;
   if (CITIES[0] && CITIES[0].lapse)

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Behavioral e2e for the sinkmap.ph web map (124 checks) via agent-browser.
+# Behavioral e2e for the sinkmap.ph web map (143 checks) via agent-browser.
 # Drives the real map and asserts loading, the sink-lapse slider/play, the flood
 # overlays, exposure, place cards, the surprising-findings panel (acceleration /
 # tilt / compound-exposure layers + callouts), the story rail (preview/commit/walk/
@@ -24,6 +24,7 @@ http(){ # name url expected-code
   else fail=$((fail+1)); fails+=("$name ($code)"); printf 'FAIL %s (%s)\n' "$name" "$code"; fi
 }
 
+agent-browser network requests --clear >/dev/null 2>&1  # the log outlives a run
 agent-browser open "$BASE" >/dev/null 2>&1
 for i in {1..30}; do [ "$(ev 'window.__diag&&window.__diag.ready')" = "true" ] && break; agent-browser wait 500 >/dev/null 2>&1; done
 
@@ -47,7 +48,22 @@ http asset_bacolod "data/velocity/bacolod.png" 200
 http asset_tacloban "data/velocity/tacloban.png" 200
 
 # --- map layers present ---
-chk basemap "!!map.getLayer('carto')"
+for i in {1..30}; do [ "$(ev "window.__diag.base==='ok'&&map.areTilesLoaded()")" = "true" ] && break; agent-browser wait 500 >/dev/null 2>&1; done
+chk basemap "window.__diag.base" ok
+chk basemap_draws_sea "map.queryRenderedFeatures({layers:['water']}).length>0"
+chk basemap_draws_labels "map.queryRenderedFeatures({layers:['label_city','label_city_capital','label_town','label_country_1','label_country_2','label_country_3']}).length>0"
+chk basemap_credit "['OpenFreeMap','OpenMapTiles','OpenStreetMap'].every(function(n){return document.querySelector('.maplibregl-ctrl-attrib').textContent.indexOf(n)>=0})"
+# on a phone the credit must show too: nothing covers it, with the rail open or closed
+CREDIT="(function(){var r=document.querySelector('.maplibregl-ctrl-attrib-inner').getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>0&&!!e&&!!e.closest('.maplibregl-ctrl-attrib')})()"
+agent-browser set viewport 390 844 >/dev/null 2>&1; agent-browser wait 400 >/dev/null 2>&1
+chk phone_credit_rail_open "$CREDIT"
+ev "document.getElementById('rail-min').click()" >/dev/null
+chk phone_credit_rail_closed "$CREDIT"
+ev "document.getElementById('rail-open').click()" >/dev/null
+agent-browser set viewport 1280 720 >/dev/null 2>&1; agent-browser wait 400 >/dev/null 2>&1
+# the data layers stay on top of the base map, in this order
+chk data_layers_on_top "map.getStyle().layers.map(function(l){return l.id}).slice(-18).join()" "v-metro-manila,e-metro-manila,v-cebu-mandaue,e-cebu-mandaue,v-iloilo,e-iloilo,v-dagupan,v-bacolod,v-tacloban,v-cavite-coast,f-carina-habagat-2024,f-kristine-trami-2024,f-monsoon-2025,fl-accel,fl-tilt,fl-accel-dagupan,fl-tilt-dagupan,fl-compound"
+chk no_data_layer_below "map.getStyle().layers.slice(0,-18).every(function(l){return !/^(v|e|f|fl)-/.test(l.id)})"
 chk v_mm "!!map.getLayer('v-metro-manila')"
 chk v_cebu "!!map.getLayer('v-cebu-mandaue')"
 chk v_iloilo "!!map.getLayer('v-iloilo')"
@@ -150,6 +166,17 @@ chk drawer_closes "(function(){document.getElementById('fclose').click();return 
 chk lang_tl "(function(){document.getElementById('tl').click();return document.getElementById('t-sub').innerText.toLowerCase().indexOf('lupa')>=0})()"
 chk lang_en "(function(){document.getElementById('en').click();return document.getElementById('t-sub').innerText.toLowerCase().indexOf('ground')>=0})()"
 
+# --- base map source: CARTO prints "API KEY REQUIRED" on its free tiles since September 2026 ---
+# (the first check proves that the request log works, so that the zero in the second one means something)
+seen(){ agent-browser network requests --filter "$1" 2>/dev/null | grep -c "$1"; }
+num(){ # name  got  test  want
+  if [ "$2" "$3" "$4" ]; then pass=$((pass+1)); printf 'PASS %s\n' "$1"
+  else fail=$((fail+1)); fails+=("$1 (got $2 want $3 $4)"); printf 'FAIL %s (got %s want %s %s)\n' "$1" "$2" "$3" "$4"; fi
+}
+num requests_openfreemap "$(seen tiles.openfreemap.org)" -gt 0
+num requests_no_cartocdn "$(seen cartocdn)" -eq 0
+num page_no_cartocdn "$(curl -s "$BASE/" | grep -c cartocdn)" -eq 0
+
 # --- story rail + find-your-city (fresh load for a clean rail initial state) ---
 agent-browser open "$BASE" >/dev/null 2>&1
 for i in {1..30}; do [ "$(ev 'window.__diag&&window.__diag.ready')" = "true" ] && break; agent-browser wait 500 >/dev/null 2>&1; done
@@ -191,6 +218,29 @@ chk findings_error_flag "window.__diag.findingsError"
 chk fail_fallback_drawer "(function(){document.getElementById('fopen').click();return document.getElementById('flist').innerText.toLowerCase().indexOf('reload')>=0})()"
 chk fail_fallback_rail "document.querySelector('#rail .r-title').innerText.toLowerCase().indexOf('reload')>=0"
 agent-browser network unroute '**/findings.json' >/dev/null 2>&1
+
+# --- resilience: the data and the panel must work without the base map ---
+agent-browser network route '**/tiles.openfreemap.org/**' --abort >/dev/null 2>&1
+agent-browser open "$BASE" >/dev/null 2>&1
+for i in {1..40}; do [ "$(ev 'window.__diag&&window.__diag.ready')" = "true" ] && break; agent-browser wait 300 >/dev/null 2>&1; done
+chk base_fail_flag "window.__diag.base" failed
+chk base_fail_no_sea "!map.getLayer('water')"
+chk base_fail_data "[__diag.cities,__diag.layers,__diag.floods,__diag.findingLayers].join()" "7,7,3,4"
+chk base_fail_data_loaded "map.isSourceLoaded('v-metro-manila')"
+chk base_fail_markers "document.querySelectorAll('.pin').length===10"
+chk base_fail_finding "(function(){document.querySelectorAll('#flist .fcard')[0].click();return map.getLayoutProperty('fl-accel','visibility')})()" visible
+chk base_fail_callouts "document.querySelectorAll('.callout').length===2"
+chk base_fail_sink "(function(){document.getElementById('mode-l').click();return window.__diag.overlay['metro-manila'].indexOf('lapse')>=0})()"
+agent-browser network unroute '**/tiles.openfreemap.org/**' >/dev/null 2>&1
+# a base map that never answers is worse than one that fails, because nothing reports an error
+HUNG="${AGENT_BROWSER_SESSION:-default}-hung"
+agent-browser --session "$HUNG" --init-script "${0:A:h}/base-never-arrives.js" open "$BASE" >/dev/null 2>&1
+hung(){ agent-browser --session "$HUNG" eval "$1" 2>/dev/null | grep -vE '^$' | tail -1 | tr -d '"' | tr -d ' '; }
+for i in {1..40}; do [ "$(hung 'window.__diag&&window.__diag.ready')" = "true" ] && break; agent-browser --session "$HUNG" wait 300 >/dev/null 2>&1; done
+got=$(hung "[__diag.base,__diag.ready,__diag.layers,__diag.findingLayers,document.querySelectorAll('#rail .r-title')[0].innerText.length>9].join()")
+if [ "$got" = "loading,true,7,4,true" ]; then pass=$((pass+1)); echo "PASS base_hung_keeps_data"
+else fail=$((fail+1)); fails+=("base_hung_keeps_data (got '$got')"); echo "FAIL base_hung_keeps_data (got $got)"; fi
+agent-browser --session "$HUNG" close >/dev/null 2>&1
 
 echo "----------------------------------------"
 echo "RESULT: $pass passed, $fail failed (of $((pass+fail)))"
