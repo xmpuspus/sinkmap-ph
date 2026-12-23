@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Behavioral e2e for the sinkmap.ph web map (145 checks) via agent-browser.
+# Behavioral e2e for the sinkmap.ph web map (158 checks) via agent-browser.
 # Drives the real map and asserts loading, the sink-lapse slider/play, the flood
 # overlays, exposure, place cards, the surprising-findings panel (acceleration /
 # tilt / compound-exposure layers + callouts), the story rail (preview/commit/walk/
@@ -46,6 +46,7 @@ http asset_methodology "methodology.html" 200
 http asset_dagupan "data/velocity/dagupan.png" 200
 http asset_bacolod "data/velocity/bacolod.png" 200
 http asset_tacloban "data/velocity/tacloban.png" 200
+http asset_share_picture "og-card.png" 200
 
 # --- map layers present ---
 # the map places its labels a moment after the last tile, so the wait includes them

@@ -28,8 +28,8 @@ and gated.
 - `pipeline/_gee_init.py` - Earth Engine auth for the flood pillar only (personal
   service account; never a work GCP project).
 - `pipeline/flood/`, `pipeline/overlay/` - Phase 2.
-- `web/` - single-file static map (index.html, MapLibre, no-key Carto basemap, PNG
-  image-overlays). serve.py is Range-capable (port 8788). See "Web UI" below.
+- `web/` - single-file static map (index.html, MapLibre, OpenFreeMap base map added
+  after load, PNG image-overlays). serve.py is Range-capable (port 8788). See "Web UI" below.
 - `docs/planning/` - the locked spec (SCOPE, CITIES, METHOD-decomposition,
   BUILD-PROMPT). Read these before changing direction; do not re-derive.
 
@@ -83,7 +83,7 @@ mode toggle (Rate / Watch it sink), and the velocity legend.
   and never silent-blank (show `CN.load_fail`). A `map.addSource/addLayer` throw must not
   blank the panels (Brave hit this; Chromium did not). agent-browser/Chromium passing does
   NOT prove other engines won't throw on map ops.
-- e2e: `tests/e2e.sh` (124 checks) drives the real map via agent-browser against
+- e2e: `tests/e2e.sh` (158 checks) drives the real map via agent-browser against
   `window.__diag` / `window.map` / DOM. Hooks: ready, cities, layers, findings,
   findingLayers, activeFinding, callouts, railOpen, railIndex, findingsError. Extend it for
   every new element; pin computed values; never loosen. agent-browser routing honors
@@ -108,7 +108,8 @@ After deploy, fingerprint the live HTML/JSON for the new copy. `docs/verify/` is
 - Overpass needs a User-Agent and `out center;`.
 - CDN scripts in index head carry SRI hashes; recompute on version bump.
 - agent-browser e2e: poll `window.__diag.ready` via eval; object-literal args do
-  not survive eval; map style has no glyphs endpoint (labels are HTML markers).
+  not survive eval; our own labels are HTML markers, and the base map brings its own
+  glyphs after load.
 - Pin committed dataset values in e2e as intentional regression pins; update with
   the data, never loosen.
 
