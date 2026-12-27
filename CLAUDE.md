@@ -42,7 +42,7 @@ and gated.
 - v1 = descending LOS -> pseudo-vertical via cos(incidence), vertical-dominant
   assumption stated. Ascending+descending decomposition is v2 / Baguio only;
   it doubles HyP3 credits per AOI. See docs/planning/METHOD-decomposition.md.
-- Validation anchors (Aslan et al. 2024): Metro Manila/Bulacan ~109, Davao 38,
+- Validation anchors (Sulapas et al. 2024): Metro Manila/Bulacan ~109, Davao 38,
   Legazpi 29, Cebu/Mandaue 11, Iloilo 9 mm/yr. Gate = reproduce within factor-of-2.
 
 ## Commands

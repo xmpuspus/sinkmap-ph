@@ -14,7 +14,7 @@ The regime also decides the method: Regimes 1 and 2 are vertical-dominant, so si
 
 ## City table
 
-Primary validation source for the documented rates: Aslan et al. 2024, "Ground subsidence in major Philippine metropolitan cities from 2014 to 2020," Sentinel-1 InSAR + GNSS. https://www.sciencedirect.com/science/article/pii/S1569843224004618
+Primary validation source for the documented rates: Sulapas et al. 2024, "Ground subsidence in major Philippine metropolitan cities from 2014 to 2020," Sentinel-1 InSAR. https://doi.org/10.1016/j.jag.2024.104107
 
 | City / AOI | Subsidence (published) | Cause | Flood | Setting | InSAR terrain | Regime | Validation |
 |---|---|---|---|---|---|---|---|

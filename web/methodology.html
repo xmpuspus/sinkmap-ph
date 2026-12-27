@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>sinkmap.ph — methodology &amp; data</title>
-<meta name="description" content="How sinkmap.ph measures land subsidence from Sentinel-1 InSAR, what it validates against, its assumptions, error sources, and the public-record disclaimer." />
+<meta name="description" content="How sinkmap.ph measures land subsidence from Sentinel-1 InSAR, how it compares rates, its assumptions, error sources, and the public-record disclaimer." />
 <style>
   :root{ --ink:#10212b; --muted:#5b6b75; --line:#e2e8ec; --bg:#fbfcfd; }
   body{ margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,Helvetica,Arial,sans-serif; line-height:1.6; }
@@ -35,22 +35,23 @@
 <li><b>Source:</b> Sentinel-1 C-band radar (European Space Agency / Copernicus), descending track, ~40 acquisitions per city subsampled quarterly across 2016-2025.</li>
 <li><b>Interferograms:</b> short-baseline (SBAS) pairs processed on demand by Alaska Satellite Facility HyP3, then inverted to a displacement time-series and a velocity with MintPy.</li>
 <li><b>Line-of-sight to vertical:</b> radar measures motion along its line of sight. We convert to pseudo-vertical by dividing by the cosine of the incidence angle, under the <b>vertical-dominant assumption</b> (valid for groundwater, delta and reclamation subsidence; not for landslides). Single descending track; no full ascending+descending decomposition in this version.</li>
-<li><b>Reference:</b> velocities are relative to a stable, coherent reference point (InSAR has no absolute datum on its own). For Metro Manila that is bedrock-derived Sierra Madre piedmont.</li>
+<li><b>Reference:</b> velocities are relative to a coherent reference point assumed stable (InSAR has no absolute datum on its own). For Metro Manila that is bedrock-derived Sierra Madre piedmont.</li>
 <li><b>Tropospheric correction:</b> an empirical phase-elevation correction (no external weather model needed).</li>
-<li><b>Map color datum:</b> on the map, each city is colored relative to its own measured-area median (the standard relative-InSAR convention), so stable ground reads as stable and only ground that is measurably moving is colored. The validation rates below use the stable-reference datum.</li>
+<li><b>Rate colors:</b> Zero means the median velocity of the measured ground in that area. Even ground near the median may be sinking. The rates in the table use the reference point described above.</li>
 </ul>
 
-<h2>Validation</h2>
-<p>No public downloadable PH subsidence raster exists to compare against, so each city is checked against the published maximum rate in Aslan et al. 2024 (Sentinel-1 InSAR + GNSS, 2014-2020). The pass condition is the same sign, location, and order of magnitude (within a factor of two).</p>
+<h2>Comparison with published rates</h2>
+<p>Of seven areas measured in 2016–2025, three have rates we can compare with the 2014–2020 maxima reported by <a href="https://doi.org/10.1016/j.jag.2024.104107">Sulapas et al. (2024)</a>. All three are within a factor of two. This comparison across different periods cannot verify motion at a specific site.</p>
+<p>Dagupan, coastal Cavite, Bacolod and Tacloban have no comparison here. Tacloban’s estimate is provisional because coverage is marginal.</p>
 <table>
 <tr><th>City</th><th>Published mm/yr</th><th>Measured mm/yr</th><th>Result</th></tr>
-<tr><td>Metro Manila / Bulacan</td><td>109</td><td>72</td><td class="go">validated</td></tr>
-<tr><td>Cebu / Mandaue</td><td>11</td><td>10</td><td class="go">validated</td></tr>
-<tr><td>Iloilo</td><td>9</td><td>10</td><td class="go">validated</td></tr>
+<tr><td>Metro Manila / Bulacan</td><td>109</td><td>72</td><td class="go">within a factor of two</td></tr>
+<tr><td>Cebu / Mandaue</td><td>11</td><td>10</td><td class="go">within a factor of two</td></tr>
+<tr><td>Iloilo</td><td>9</td><td>10</td><td class="go">within a factor of two</td></tr>
 <tr><td>Legazpi</td><td>29</td><td>&mdash;</td><td class="lim">coherence-limited</td></tr>
 <tr><td>Davao</td><td>38</td><td>&mdash;</td><td class="lim">coherence-limited</td></tr>
 </table>
-<p>The fastest sinking in Metro Manila is inland in the Bulacan/Pampanga lowland (around 15.18&deg;N), consistent with the published maximum location. Cebu also shows a localized faster-sinking cluster (about 35 mm/yr) at the southern coast, consistent with coastal reclamation. Legazpi and Davao are <b>coherence-limited</b>: the radar signal over those small vegetated or upland areas is too decorrelated for a reliable rate with this method. They are reported as honest non-results, not forced numbers, and would need persistent-scatterer InSAR or a tighter urban area.</p>
+<p>The fastest sinking in Metro Manila is inland in the Bulacan/Pampanga lowland (around 15.18&deg;N), consistent with the published maximum location. Cebu also shows a localized faster-sinking cluster (about 35 mm/yr) at the southern coast, consistent with coastal reclamation. Legazpi, Davao and Cagayan de Oro have too little coherent radar coverage for a reliable rate. The Legazpi and Davao figures above come only from the study.</p>
 
 <h2>Flood coincidence (correlation, not causation)</h2>
 <p>Recent flood extents are derived independently from Sentinel-1 pre/post backscatter change (Typhoon Carina + monsoon 2024, 2025 monsoon, Typhoon Kristine 2024). The flood-prone baseline is Project NOAH return-period hazard. We then measure how much fast-sinking ground sits on flood-prone ground:</p>
@@ -65,17 +66,17 @@
 <p>The findings panel overlays patterns computed from the same time-series, with every number gated and baked into a data file, never hand-typed:</p>
 <ul>
 <li><b>Acceleration.</b> A per-pixel rate is fitted to the 2016-2020 half and the 2021-2025 half separately, each referenced to that half's own reliable-area median (so a reference or atmosphere drift that changes between halves cancels). The map shows the difference: orange is sinking faster than before, purple is slowing. The worst inland hotspot slowed (-96 to -79 mm/yr), yet more ground sped up (294 km2) than slowed (244 km2).</li>
-<li><b>Differential tilt.</b> The magnitude of the spatial gradient of the vertical velocity, smoothed about 400 m, in mm/yr per km. Uniform settlement is harmless; this gradient is what cracks roads and snaps pipes. Metro Manila reaches about 70 mm/yr per km at the steepest tilt.</li>
+<li><b>Differential tilt.</b> The magnitude of the spatial gradient of the vertical velocity, smoothed about 400 m, in mm/yr per km. Uneven sinking can damage roads and pipes. Even uniform sinking can increase flood exposure. Metro Manila reaches about 70 mm/yr per km at the steepest tilt.</li>
 <li><b>Double exposure.</b> Of the mapped buildings already on ground sinking faster than 15 mm/yr, the share that also sits inside a NOAH 25-year flood-prone zone (0.5 m or deeper): 46% in Metro Manila. Coincidence of two public layers, not causation.</li>
 <li><b>By flood-hazard class.</b> Fast-sinking ground concentrates in the Low and Medium flood tiers, not the deepest-flooding High tier, so flood depth and sinking rate are largely separate fields. High-hazard zones (river floodways) also have the lowest radar coverage.</li>
 <li><b>Most-exposed town.</b> Fast-sinking and fast-and-flood-prone area aggregated per OSM municipality boundary (by relation id, since Philippine place names repeat). San Miguel, Bulacan carries the most.</li>
 </ul>
 
 <h2>Error sources</h2>
-<p>Atmospheric (tropospheric water-vapor) phase delay; phase-unwrapping errors; DEM error; the choice of reference point; and the vertical-dominant assumption itself. Absolute rates are relative to an assumed-stable reference (no co-located GNSS benchmark). Coverage is limited to where the radar stays coherent: dense urban ground holds, vegetated and steep terrain decorrelates.</p>
+<p>Atmospheric (tropospheric water-vapor) phase delay; phase-unwrapping errors; DEM error; the choice of reference point; and the vertical-dominant assumption itself. There is no co-located GNSS benchmark to establish absolute motion. Coverage is limited to where the radar stays coherent: dense urban ground holds, vegetated and steep terrain decorrelates.</p>
 
 <h2>Data &amp; licensing</h2>
-<p>Copernicus Sentinel-1 (ESA); HyP3 (NASA / Alaska Satellite Facility); MintPy; JRC Global Surface Water; Project NOAH / UP NOAH hazard maps; Aslan et al. 2024 for the validation anchors. Base map: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Code is MIT; derived data CC-BY-4.0.</p>
+<p>Copernicus Sentinel-1 (ESA); HyP3 (NASA / Alaska Satellite Facility); MintPy; JRC Global Surface Water; Project NOAH / UP NOAH hazard maps; Sulapas et al. (2024) for published rates. Base map: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Code is MIT; derived data CC-BY-4.0.</p>
 <div class="box disc">All data is from public sources. This tool computes statistical and physical indicators only. Any specific allegation requires independent investigation and corroboration.</div>
 </div>
 </body>

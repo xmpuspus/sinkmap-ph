@@ -88,7 +88,7 @@ chk iloilo_card "(function(){document.querySelectorAll('.pin')[2].click();return
 # new scale-out cities (anchor-free, coverage-gated; Dagupan ~20 mm/yr, Tacloban marginal)
 chk dagupan_rate_20 "(function(){document.querySelectorAll('.pin')[3].click();return document.getElementById('cd-rate').innerText.indexOf('20')>=0})()"
 chk dagupan_measured "document.getElementById('cd-body').innerText.toLowerCase().indexOf('measured')>=0"
-chk dagupan_no_aslan "document.getElementById('cd-body').innerText.toLowerCase().indexOf('aslan')<0"
+chk dagupan_no_study "document.getElementById('cd-body').innerText.toLowerCase().search(/aslan|sulapas/)<0"
 chk tacloban_marginal "(function(){document.querySelectorAll('.pin')[5].click();return document.getElementById('cd-body').innerText.toLowerCase().indexOf('provisional')>=0})()"
 chk cavite_measured "(function(){document.querySelectorAll('.pin')[6].click();return document.getElementById('cd-body').innerText.toLowerCase().indexOf('measured')>=0})()"
 chk limited_card "(function(){document.querySelectorAll('.pin')[7].click();return document.getElementById('cd-body').innerText.toLowerCase().indexOf('coherence')>=0})()"

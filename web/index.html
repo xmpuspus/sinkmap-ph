@@ -230,7 +230,7 @@
 const CN = {
   en: {
     sub: "How fast the ground is sinking under Philippine cities, measured from Sentinel-1 satellite radar, 2016 to 2025.",
-    legend: "Vertical ground velocity",
+    legend: "Vertical velocity relative to area median",
     sink: "sinking 60+ mm/yr", rise: "rising 20",
     disc: "Measurement, not a forecast. Subsidence is one of several flood drivers (rainfall, drainage, tides, reclamation, sea level); any flood overlap is spatial coincidence, not proof of cause. Public satellite data.",
     method: "Methodology & data",
@@ -238,7 +238,7 @@ const CN = {
     anchor: "Published rate", reproduces: "Reproduces the published",
     confidence: "Confidence", flood: "On flood-prone ground", background: "vs all measured ground",
     limited: "Coherence-limited", limited_body: "The satellite signal here is too decorrelated over this area for a reliable rate with this method. It would need persistent-scatterer InSAR or a tighter urban area.",
-    go: "Validated", measured: "Measured (coverage-gated)", marginal: "Provisional, marginal coverage",
+    go: "Compared with study", measured: "Measured (coverage-gated)", marginal: "Provisional, marginal coverage",
     mode_v: "Rate", mode_l: "Watch it sink", lapse_pick: "Select a city to see how far it sank",
     legend_lapse: "Cumulative ground motion since 2016", sink_more: "more sinking", rise_more: "rising",
     floods: "Recent flood extents (Sentinel-1)",
@@ -252,7 +252,7 @@ const CN = {
   },
   tl: {
     sub: "Gaano kabilis lumulubog ang lupa sa mga lungsod ng Pilipinas, sinukat mula sa Sentinel-1 satellite radar, 2016 hanggang 2025.",
-    legend: "Bilis ng paggalaw ng lupa (patayo)",
+    legend: "Patayong bilis kumpara sa median ng lugar",
     sink: "lumulubog 60+ mm/taon", rise: "tumataas 20",
     disc: "Sukat, hindi hula. Ang paglubog ay isa lamang sa mga sanhi ng baha (ulan, drainage, taog, reclamation, taas ng dagat); ang anumang pagsabay sa baha ay pagkakataon, hindi patunay ng sanhi. Pampublikong datos ng satellite.",
     method: "Metodolohiya at datos",
@@ -260,7 +260,7 @@ const CN = {
     anchor: "Nailathalang bilis", reproduces: "Tumutugma sa nailathalang",
     confidence: "Kumpiyansa", flood: "Sa lupang madaling bahain", background: "kumpara sa lahat ng sinukat",
     limited: "Limitado ang kohirensiya", limited_body: "Masyadong magulo ang signal ng satellite dito para sa maaasahang bilis sa pamamaraang ito. Kailangan ng persistent-scatterer InSAR o mas masikip na lugar-urban.",
-    go: "Napatunayan", measured: "Sinukat (batay sa saklaw)", marginal: "Pansamantala, kulang ang saklaw",
+    go: "Inihambing sa pag-aaral", measured: "Sinukat (batay sa saklaw)", marginal: "Pansamantala, kulang ang saklaw",
     mode_v: "Bilis", mode_l: "Panoorin lumubog", lapse_pick: "Pumili ng lungsod para makita kung gaano ito lumubog",
     legend_lapse: "Naipong paggalaw ng lupa mula 2016", sink_more: "mas lumulubog", rise_more: "tumataas",
     floods: "Saklaw ng kamakailang baha (Sentinel-1)",
@@ -547,7 +547,7 @@ function showCity(c){
   const badgeText = c.anchor_mm_yr != null ? t.go : (marginal ? t.marginal : t.measured);
   h += `<span class="badge ${marginal ? "b-lim" : "b-go"}">${badgeText}</span>`;
   h += `<div style="height:8px"></div>`;
-  if (c.anchor_mm_yr) h += `<div class="kv"><span>${t.anchor} (Aslan 2024)</span><span>${c.anchor_mm_yr} ${t.peryr}</span></div>`;
+  if (c.anchor_mm_yr) h += `<div class="kv"><span>${t.anchor} (Sulapas et al., 2024)</span><span>${c.anchor_mm_yr} ${t.peryr}</span></div>`;
   h += `<div class="kv"><span>${t.confidence}</span><span>${c.confidence}</span></div>`;
   if (c.flood_pct_high_sub!=null)
     h += `<div class="kv"><span>${t.flood}</span><span>${c.flood_pct_high_sub}% (${t.background} ${c.flood_pct_background}%)</span></div>`;

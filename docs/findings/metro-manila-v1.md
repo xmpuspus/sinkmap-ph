@@ -10,7 +10,7 @@ v1 hardening of the Phase 0 gate result, with the qualifiers from v0 addressed.
 - Max subsidence: **72.1 mm/yr** (on reliable pixels: maskTempCoh, edge-excluded;
   72.6 mm/yr unmasked over the full grid). Relative to a stable reference on the
   Sierra Madre piedmont.
-- Gate vs published anchor (Aslan et al. 2024, ~109 mm/yr max for Metro
+- Gate vs published anchor (Sulapas et al. 2024, ~109 mm/yr max for Metro
   Manila/Bulacan): **ratio 0.66 -> GO** (factor-of-2 band). Correct sign,
   location, and order of magnitude.
 - Location of the fastest-sinking ground: **lat 15.177, lon 120.983**, the inland

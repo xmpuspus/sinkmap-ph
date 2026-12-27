@@ -3,16 +3,16 @@
 [![License: MIT (code) / CC-BY-4.0 (data)](https://img.shields.io/badge/license-MIT%20%2F%20CC--BY--4.0-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![InSAR: Sentinel-1 HyP3 + MintPy](https://img.shields.io/badge/InSAR-Sentinel--1%20HyP3%20%2B%20MintPy-success.svg)](docs/findings/metro-manila-v1.md)
-[![Validated: 3 metros vs Aslan 2024](https://img.shields.io/badge/validated-3%20metros%20vs%20Aslan%202024-success.svg)](docs/findings/phase2-multicity.md)
+[![3 metros compared with Sulapas et al. (2024)](https://img.shields.io/badge/comparison-3%20metros%20vs%20Sulapas%202024-blue.svg)](docs/findings/phase2-multicity.md)
 [![e2e: 158 checks](https://img.shields.io/badge/e2e-158%20checks-success.svg)](tests/e2e.sh)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](README.md)
 
 > **sinkmap.ph** is the measured record of how fast the ground is sinking under
 > Philippine cities, from open Sentinel-1 satellite radar, 2016-2025, shown next to
-> where the floods actually hit. Seven cities are measured across Luzon, the Visayas,
-> and Mindanao. Three reproduce their published rates within a factor of two (Metro
-> Manila/Bulacan ~72 mm/yr vs ~109, Cebu ~10 vs 11, Iloilo ~10 vs 9); four more are
-> coverage-gated with no published anchor (Dagupan ~20, Cavite ~6, Bacolod ~4, Tacloban ~3).
+> where the floods actually hit. Seven areas have measured rates. Three estimates
+> fall within a factor of two of published rates (Metro
+> Manila/Bulacan ~72 mm/yr vs ~109, Cebu ~10 vs 11, Iloilo ~10 vs 9); four lack
+> a comparison here (Dagupan ~20, Cavite ~6, Bacolod ~4, Tacloban ~3).
 > The fastest sinking in Metro Manila is **inland** in the Bulacan/Pampanga lowland,
 > not the coast, and Dagupan has lost about 35 cm at its hotspot since 2016. A
 > single-file MapLibre map carries a velocity layer, a 2016-2025 "watch it sink"
@@ -29,22 +29,26 @@ mm/yr, coverage-gated), "watch it sink" accumulating 2016-2025 displacement on M
 Manila (the readout climbs to ~325 mm), and a recent Sentinel-1 flood extent toggled
 on. The apex **sinkmap.ph** goes live once its dot.ph A record points to Vercel.</sub>
 
-**Status: validated, with a working map of seven cities.** Three metros reproduce
-their published rates within a factor of two; four more (no published anchor) are
-measured and coverage-gated, spanning Luzon, the Visayas, and Mindanao:
+**Seven areas measured, three compared with published rates.** The 2016–2025
+estimates for Metro Manila/Bulacan, Cebu/Mandaue and Iloilo fall within a factor
+of two of the 2014–2020 maxima in [Sulapas et al. (2024)](https://doi.org/10.1016/j.jag.2024.104107).
+The periods differ, and this regional comparison cannot verify motion at a particular site.
 
-| City | Measured (2016-2025) | Published (Aslan 2024) |
+| City | Measured (2016–2025) | Published maximum (2014–2020) |
 | --- | --- | --- |
 | Metro Manila / Bulacan | ~72 mm/yr | ~109 mm/yr |
 | Cebu / Mandaue | ~10 mm/yr | 11 mm/yr |
 | Iloilo | ~10 mm/yr | 9 mm/yr |
-| Dagupan / Pangasinan | ~20 mm/yr (peak field ~35; ~35 cm lost since 2016) | no published rate |
-| Bacolod / Negros | ~4 mm/yr | no published rate |
-| Cavite coast (Manila Bay) | ~6 mm/yr (reclamation, peak ~17) | no published rate |
-| Tacloban / Leyte | ~3 mm/yr (marginal coverage) | no published rate |
+| Dagupan / Pangasinan | ~20 mm/yr (peak field ~35; ~35 cm lost since 2016) | no comparison |
+| Bacolod / Negros | ~4 mm/yr | no comparison |
+| Cavite coast (Manila Bay) | ~6 mm/yr (reclamation, peak ~17) | no comparison |
+| Tacloban / Leyte | ~3 mm/yr (marginal coverage) | no comparison |
 
-Dagupan, Cavite, Bacolod, and Tacloban have no Aslan anchor, so the map shows them with a
-"measured (coverage-gated)" badge, not "validated". A scale-out feasibility scorer
+Dagupan, coastal Cavite and Bacolod have coverage-gated estimates. Tacloban’s
+estimate is provisional because coverage is marginal. None of these four has
+a comparison in this study.
+
+A scale-out feasibility scorer
 (`scripts/feasibility.py`) ranks ~120 PH cities for the current method, and a burst-
 InSAR test showed burst is 10x cheaper but cannot measure a regional subsidence
 bowl from a single burst (Manila burst 7.6 vs GAMMA 72), so the scale-out stays on
@@ -52,7 +56,7 @@ full-scene GAMMA. See `docs/findings/`.
 
 The fastest sinking in Metro Manila is inland in the Bulacan/Pampanga lowland
 (around 15.18 deg N), consistent with the published maximum location, and it holds
-up under a stable reference and a tropospheric correction. Cebu also shows a
+up under an assumed-stable reference and a tropospheric correction. Cebu also shows a
 localized faster-sinking cluster (~35 mm/yr) at the southern coast, consistent with
 reclamation. Three cities (Legazpi, Davao, Cagayan de Oro) are **coherence-limited** over small
 vegetated or upland areas and are reported as honest non-results, not forced
@@ -96,15 +100,13 @@ boundary is the honest core of this project:
   Manila / Bulacan / Pampanga lowland, and reproduces it (~72 mm/yr, inland). The
   peak location is reference-invariant, so the "inland, not coastal" finding holds
   regardless of the reference pixel.
-- It is **coherence-limited** over the small vegetated Legazpi coastal area and the
-  upland Davao AOI: too few coherent pixels for a trustworthy rate, so none is
-  reported there rather than a forced number. The raw frames are fine; the AOI
-  subsets decorrelate. They would need persistent-scatterer InSAR or a tighter
-  urban area.
-- Rates are relative (InSAR has no absolute datum on its own). The map colors each
-  city relative to its own area median, so stable ground reads stable and only
-  ground that is measurably moving is painted; the validation rates use a stable
-  bedrock-piedmont reference. Both are stated in `docs/findings/`.
+- Legazpi, Davao and Cagayan de Oro are **coherence-limited**. Too few
+  pixels stay coherent to report reliable rates. The study gives maxima of
+  29 mm/yr for Legazpi and 38 mm/yr for Davao.
+- Rate colors show motion relative to each measured area's median. Ground near
+  that median may itself be sinking. Even uniform sinking can increase flood
+  exposure. The comparison rates use a reference point assumed stable.
+  Neither reference establishes absolute motion.
 - The flood overlay **varies**: strong in Metro Manila and Cebu (fast-sinking ground
   several times more likely to be flood-prone than background), absent in Iloilo.
   Not every city fits the thesis, and the map says so.
@@ -205,11 +207,11 @@ hotspot accumulating ground motion across the decade.*
 - **Richer building exposure.** The current exposure read uses OSM footprints via
   Overpass; a complete count would use Microsoft / Google Open Buildings or Overture
   for PH (denser coverage than OSM in some areas).
-- **Legazpi and Davao.** Coherence-limited under this areal SBAS method; would need
+- **Legazpi, Davao and Cagayan de Oro.** Coherence-limited under this areal SBAS method; would need
   persistent-scatterer InSAR or a tighter urban AOI.
 - **Metro Manila coastal CAMANAVA.** The current grid covers the inland Bulacan belt;
   full coastal coverage needs additional southern Sentinel-1 frames.
-- **Exploratory cities** (Dagupan, Butuan, Cotabato, and others with no published
+- **Exploratory cities** (Butuan, Cotabato, and others with no published
   rate) and the **ascending+descending decomposition** remain future work.
 
 ## Data and responsible use

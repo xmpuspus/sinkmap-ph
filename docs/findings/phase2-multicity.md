@@ -2,7 +2,8 @@
 
 Five validation metros run through the v1 pipeline (Sentinel-1 descending SBAS,
 2016-2025, ~40 quarterly scenes / ~77 pairs each, HyP3 + MintPy, LOS -> pseudo-
-vertical). Every rate is compared to the published anchor (Aslan et al. 2024).
+vertical). The three usable estimates are compared with the 2014–2020 maxima in
+[Sulapas et al. (2024)](https://doi.org/10.1016/j.jag.2024.104107).
 Reported as measurement, not blame; flood overlap is coincidence, not causation.
 
 ## Subsidence validation

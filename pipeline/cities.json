@@ -1,6 +1,6 @@
 {
   "_comment": "AOI registry for sinkmap.ph. bbox is [min_lon, min_lat, max_lon, max_lat], a COARSE search/processing envelope to refine per AOI. published_rate_mm_yr_max is the literature anchor for validation (null = exploratory, the build produces the first measurement). regime: 1=aquifer/delta subsidence, 2=reclamation settlement, 3=slope/landslide. See docs/planning/CITIES.md.",
-  "_published_source": "Aslan et al. 2024, Ground subsidence in major Philippine metropolitan cities from 2014 to 2020, Int. J. Applied Earth Obs. Geoinf. (S1569843224004618).",
+  "_published_source": "Sulapas et al. 2024, Ground subsidence in major Philippine metropolitan cities from 2014 to 2020, Int. J. Applied Earth Obs. Geoinf. (S1569843224004618). https://doi.org/10.1016/j.jag.2024.104107",
   "cities": [
     {
       "id": "metro-manila",
@@ -15,7 +15,7 @@
       "regime": 1,
       "flood_severity": "high",
       "published_rate_mm_yr_max": 109,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Phase 0 gate AOI. Reproduce the ~100-125 mm/yr Bulacan/CAMANAVA hotspot. Groundwater + reclamation."
     },
@@ -32,7 +32,7 @@
       "regime": 1,
       "flood_severity": "medium",
       "published_rate_mm_yr_max": 38,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Groundwater; golf-course irrigation secondary."
     },
@@ -49,7 +49,7 @@
       "regime": 1,
       "flood_severity": "med-high",
       "published_rate_mm_yr_max": 29,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Groundwater, urbanization; typhoon-exposed."
     },
@@ -66,7 +66,7 @@
       "regime": 1,
       "flood_severity": "med-high",
       "published_rate_mm_yr_max": 11,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Groundwater + reclamation. Butuanon River deformation."
     },
@@ -83,7 +83,7 @@
       "regime": 1,
       "flood_severity": "med-high",
       "published_rate_mm_yr_max": 9,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Groundwater. Flooding is the local 'new normal'."
     },
@@ -270,7 +270,7 @@
       "regime": 1,
       "flood_severity": "med-high",
       "published_rate_mm_yr_max": 11,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Burst-InSAR validation vs the cebu-mandaue GAMMA result (tier 9 = validation, not a map AOI)."
     },
@@ -287,7 +287,7 @@
       "regime": 1,
       "flood_severity": "high",
       "published_rate_mm_yr_max": 109,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Burst-InSAR validation vs the metro-manila GAMMA result (tier 9 = validation, not a map AOI)."
     },
@@ -304,7 +304,7 @@
       "regime": 1,
       "flood_severity": "med-high",
       "published_rate_mm_yr_max": 9,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Burst-InSAR validation vs the iloilo GAMMA result (tier 9 = validation, not a map AOI)."
     },
@@ -321,7 +321,7 @@
       "regime": 1,
       "flood_severity": "medium",
       "published_rate_mm_yr_max": 38,
-      "published_source": "Aslan2024",
+      "published_source": "Sulapas2024",
       "decomposition": "los_only",
       "notes": "Burst-InSAR validation vs the davao GAMMA result (tier 9 = validation, not a map AOI)."
     }
