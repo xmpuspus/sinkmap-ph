@@ -60,7 +60,7 @@ sinkmap-ph/
 
 **Phase 0 - the gate (do this before anything else).** One Metro Manila / Bulacan AOI end to end: ASF Vertex SBAS search -> HyP3 on-demand InSAR (free 8,000 credits/month, Earthdata login) -> MintPy SBAS time-series -> descending-track LOS velocity -> cos(incidence) to pseudo-vertical. Must reproduce the documented ~100-125 mm/yr Bulacan/CAMANAVA hotspot in location and order of magnitude. GO/NO-GO. If it can't reproduce, stop and reassess the pipeline before scaling. Budget 10-20h on MintPy (unwrapping, coherence threshold, reference point on stable ground).
 
-**Phase 1 - validation metros.** Run the four other published-rate metros (Davao 38, Legazpi 29, Cebu/Mandaue 11, Iloilo 9 mm/yr per Aslan et al. 2024). Each is a free validation check. Write the validation results into a methodology section.
+**Phase 1 - validation metros.** Run the four other published-rate metros (Davao 38, Legazpi 29, Cebu/Mandaue 11, Iloilo 9 mm/yr per Sulapas et al. 2024). Each is a free validation check. Write the validation results into a methodology section.
 
 **Phase 2 - flood corroboration.** In GEE, derive Sentinel-1 flood extents for Carina+habagat (Jul 2024), Kristine/Trami (Oct 2024), 2025 monsoon: VV/VH to dB, Refined Lee filter, pre/post change threshold, JRC permanent-water mask. Cross-check against Copernicus GFM GeoTIFF. Pull Project NOAH flood-hazard polygons (BetterGov data portal) as the baseline. Compute the overlay statistic ("X% of high-subsidence area sits inside flood-prone / observed-flood zones"). State it as coincidence with disclaimer.
 

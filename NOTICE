@@ -37,9 +37,10 @@ Base map
   https://openfreemap.org/
 
 Published subsidence rates used for validation
-  Aslan et al. (2024), "Ground subsidence in major Philippine metropolitan
+  Sulapas et al. (2024), "Ground subsidence in major Philippine metropolitan
   cities from 2014 to 2020," International Journal of Applied Earth Observation
-  and Geoinformation. Cited for validation; not redistributed.
+  and Geoinformation, 133, 104107. https://doi.org/10.1016/j.jag.2024.104107
+  Cited for comparison only.
 
 All inputs are publicly licensed. sinkmap.ph computes statistical indicators
 only. Specific allegations, if any, require independent investigation and

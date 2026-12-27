@@ -53,7 +53,7 @@ sinking is a sharp local amplifier of flooding, not its main cause.
 ## Data and method
 
 All data is from public sources: Copernicus Sentinel-1 (ESA), HyP3 (NASA/ASF),
-MintPy, JRC Global Surface Water, Project NOAH flood-hazard maps, and Aslan et al.
+MintPy, JRC Global Surface Water, Project NOAH flood-hazard maps, and Sulapas et al.
 2024 for the validation anchors. Three of the six cities reproduce their published
 subsidence rates within a factor of two; the other three have no published anchor
 and are shown as coverage-gated measurements. Full write-ups and the methodology

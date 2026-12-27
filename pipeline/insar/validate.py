@@ -4,7 +4,7 @@ The gate (per docs/planning/SCOPE.md): the Metro Manila run must reproduce the
 documented subsidence hotspot in SIGN, LOCATION, and ORDER OF MAGNITUDE before
 the project scales to other cities. There is no public subsidence raster to
 diff against, so we compare the computed maximum subsidence rate to the
-published anchor (Aslan et al. 2024: ~109 mm/yr max for Metro Manila/Bulacan).
+published anchor (Sulapas et al. 2024: ~109 mm/yr max for Metro Manila/Bulacan).
 
     # once MintPy + velocity.py have produced a vertical raster:
     python -m pipeline.insar.validate --aoi metro-manila --raster data/insar/metro-manila/vertical.npy
