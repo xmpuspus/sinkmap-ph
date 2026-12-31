@@ -133,7 +133,9 @@
     #head{ max-width:none; padding:11px 13px; }
     #head p#t-sub{ font-size:12.5px; }
     /* mode toggle + legend float just above the rail; JS sets their bottom to the rail height */
-    #modebar{ top:auto; bottom:16px; left:12px; transform:none; z-index:4; }
+    #modebar{ top:auto; bottom:16px; left:12px; transform:none; z-index:4; max-width:calc(100% - 180px); }
+    #slider{ min-width:0; }
+    #modebar .mode{ padding-inline:5px; min-width:0; overflow-wrap:anywhere; }
     #legend{ top:auto; bottom:16px; left:auto; right:12px; max-width:148px; padding:8px 10px; z-index:4; }
     body.cardopen #modebar, body.cardopen #legend{ display:none; }
     #card{ top:auto; bottom:0; left:0; right:0; width:auto; border-radius:14px 14px 0 0; z-index:6; }
@@ -239,7 +241,8 @@ const CN = {
     confidence: "Confidence", flood: "On flood-prone ground", background: "vs all measured ground",
     limited: "Coherence-limited", limited_body: "The satellite signal here is too decorrelated over this area for a reliable rate with this method. It would need persistent-scatterer InSAR or a tighter urban area.",
     go: "Compared with study", measured: "Measured (coverage-gated)", marginal: "Provisional, marginal coverage",
-    mode_v: "Rate", mode_l: "Watch it sink", lapse_pick: "Select a city to see how far it sank",
+    mode_v: "Rate", mode_l: "Watch it sink", lapse_pick: "Select a city for hotspot motion",
+    hotspot: "Hotspot median", down: "down", up: "up", relative: "vs area median", missing: "No data",
     legend_lapse: "Cumulative ground motion since 2016", sink_more: "more sinking", rise_more: "rising",
     floods: "Recent flood extents (Sentinel-1)",
     exposure: "Buildings on fast-sinking ground",
@@ -261,7 +264,8 @@ const CN = {
     confidence: "Kumpiyansa", flood: "Sa lupang madaling bahain", background: "kumpara sa lahat ng sinukat",
     limited: "Limitado ang kohirensiya", limited_body: "Masyadong magulo ang signal ng satellite dito para sa maaasahang bilis sa pamamaraang ito. Kailangan ng persistent-scatterer InSAR o mas masikip na lugar-urban.",
     go: "Inihambing sa pag-aaral", measured: "Sinukat (batay sa saklaw)", marginal: "Pansamantala, kulang ang saklaw",
-    mode_v: "Bilis", mode_l: "Panoorin lumubog", lapse_pick: "Pumili ng lungsod para makita kung gaano ito lumubog",
+    mode_v: "Bilis", mode_l: "Panoorin lumubog", lapse_pick: "Pumili ng lungsod para makita ang galaw sa sona ng paglubog",
+    hotspot: "Median sa sona ng paglubog", down: "pababa", up: "pataas", relative: "kumpara sa median ng lugar", missing: "Walang datos",
     legend_lapse: "Naipong paggalaw ng lupa mula 2016", sink_more: "mas lumulubog", rise_more: "tumataas",
     floods: "Saklaw ng kamakailang baha (Sentinel-1)",
     exposure: "Mga gusali sa mabilis lumulubog na lupa",
@@ -491,12 +495,23 @@ function lapseCity(){
   return CITIES.filter(({bounds:b})=>b.west < v.getEast() && b.east > v.getWest() && b.south < v.getNorth() && b.north > v.getSouth())
     .sort((a,b)=>far(a)-far(b))[0] || null;
 }
+function frameLabel(city, t){
+  const frames = city ? city.lapse : CITIES[0]?.lapse;
+  const start = frames?.[0]?.date, f = frames?.[FRAME];
+  if (!city) return [f?.date, PICKED === null ? t.missing : t.lapse_pick].filter(Boolean).join(" · ");
+
+  const dates = start && f?.date && start !== f.date ? `${start} → ${f.date}` : f?.date;
+  const mm = f?.cum_mm;
+  let value = t.missing;
+  if (start && dates && Number.isFinite(mm)){
+    const direction = mm < 0 ? t.down : mm > 0 ? t.up : "";
+    value = [`${Math.abs(mm)} mm`, direction, t.relative].filter(Boolean).join(" ");
+  }
+  return [dates, NAMES[city.id] || city.id, `${t.hotspot}: ${value}`].filter(Boolean).join(" · ");
+}
 function updateFrameLabel(){
   window.__diag.frame = FRAME;
-  if (!CITIES[0] || !CITIES[0].lapse) return;
-  const c = lapseCity(), f = (c || CITIES[0]).lapse[FRAME];  // every city has the same dates
-  const more = c ? `${NAMES[c.id]||c.id} · ${Math.abs(f.cum_mm)} mm` : (PICKED === null ? "" : CN[LANG].lapse_pick);
-  document.getElementById("frame-date").textContent = f.date + (more && ` · ${more}`);
+  document.getElementById("frame-date").textContent = frameLabel(lapseCity(), CN[LANG]);
   layoutMobile();
 }
 map.on("moveend", updateFrameLabel);
