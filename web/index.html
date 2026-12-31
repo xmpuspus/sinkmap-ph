@@ -153,6 +153,13 @@
     #findings{ width:auto; right:12px; top:12px; bottom:auto; height:74%; }
   }
   @media (prefers-reduced-motion: reduce){ *{ scroll-behavior:auto !important; } }
+  /* Keep the text view in normal document flow, including on phones. */
+  body.text-view > :not(#head), .text-view #fopen{ display:none !important; }
+  .text-view #head{ position:static; max-width:36rem; margin:16px auto; overflow-wrap:anywhere; }
+  .text-view #head p{ font-size:1rem; color:var(--ink); }
+  .text-view #head select, .text-view #head button{ font-size:1rem; min-height:44px; }
+  .text-view #month-row{ margin-top:16px; }
+  .text-view #month{ width:100%; margin-top:4px; }
 </style>
 </head>
 <body>
@@ -162,7 +169,18 @@
   <div class="row"><h1 id="t-title">sinkmap.ph</h1>
     <span class="lang"><button id="en" class="on">EN</button><button id="tl">TL</button></span></div>
   <p id="t-sub"></p>
+  <p id="text-status" role="status" hidden></p>
   <select id="findcity" aria-label="Find your city"><option value="" id="t-findcity"></option></select>
+  <main id="text-panel" hidden>
+    <p id="text-rate" aria-live="polite"></p>
+    <div id="month-row" hidden>
+      <label for="month" id="month-label"></label>
+      <select id="month"></select>
+    </div>
+    <p id="text-frame" aria-live="polite"></p>
+    <p id="text-disc"></p>
+    <a id="text-method" href="methodology.html"></a>
+  </main>
   <div id="floods">
     <b id="t-floods" style="font-size:12px; color:var(--muted);"></b>
     <div id="flood-toggles" style="margin-top:4px; display:flex; flex-direction:column; gap:3px;"></div>
@@ -248,7 +266,9 @@ const CN = {
     exposure: "Buildings on fast-sinking ground",
     fopen: "See all 10 findings", ftitle: "Key findings",
     fhint: "Tap a finding to fly there and show it on the map.",
-    findcity: "Find your city",
+    findcity: "Find your city", month: "Time-lapse month",
+    noMap: "Text view. This browser could not start the interactive map, which requires MapLibre and WebGL.",
+    loading: "Loading city data…", dataError: "City data could not load. Please reload the page.",
     rkick: "Key findings", rshow: "Show on map", rshowing: "Showing on map",
     ropen: "Key findings", rfly: "Tap to fly there",
     load_fail: "Findings could not load. Please reload the page.",
@@ -271,7 +291,9 @@ const CN = {
     exposure: "Mga gusali sa mabilis lumulubog na lupa",
     fopen: "Tingnan lahat ng 10", ftitle: "Mga pangunahing natuklasan",
     fhint: "Pindutin ang natuklasan para lumipad doon at ipakita sa mapa.",
-    findcity: "Hanapin ang lungsod mo",
+    findcity: "Hanapin ang lungsod mo", month: "Buwan ng pagsukat",
+    noMap: "Tekstong bersiyon. Hindi mabuksan ng browser ang mapa. Kailangan nito ng MapLibre at WebGL.",
+    loading: "Kinukuha ang datos ng mga lungsod…", dataError: "Hindi makuha ang datos ng mga lungsod. I-reload ang pahina.",
     rkick: "Mga natuklasan", rshow: "Ipakita sa mapa", rshowing: "Ipinapakita sa mapa",
     ropen: "Mga natuklasan", rfly: "Pindutin para lumipad",
     load_fail: "Hindi ma-load ang mga natuklasan. Paki-reload ang pahina.",
@@ -296,7 +318,7 @@ const LIMPOS = { legazpi:[123.745,13.14], davao:[125.5,7.07], "cagayan-de-oro":[
 
 // The map starts on plain land color and gets its base map later. With the base map in the
 // first style, a slow or failed base map would stop the "load" event and every data layer.
-const map = new maplibregl.Map({
+const mapOptions = {
   container: "map",
   style: {
     version: 8,
@@ -305,8 +327,14 @@ const map = new maplibregl.Map({
              { id:"base-end", type:"background", layout:{ visibility:"none" } }]
   },
   center: [121.6, 13.2], zoom: 5.4, attributionControl: true,
-});
-map.addControl(new maplibregl.NavigationControl({showCompass:false}), "bottom-right");
+};
+let map = null;
+try {
+  map = new maplibregl.Map(mapOptions);
+} catch (error) {
+  console.warn("Map unavailable, using text view", error);
+}
+if (map) map.addControl(new maplibregl.NavigationControl({showCompass:false}), "bottom-right");
 window.map = map;  // exposed for diagnostics / e2e
 
 // OpenFreeMap works without a key. Its tile file has the attribution that the map control shows.
@@ -338,11 +366,12 @@ function applyLang(){
     document.getElementById(id).textContent = c[key];
   document.getElementById("mode-v").textContent = c.mode_v;
   document.getElementById("mode-l").textContent = c.mode_l;
-  updateFrameLabel();
   document.getElementById("en").classList.toggle("on", LANG==="en");
   document.getElementById("tl").classList.toggle("on", LANG==="tl");
   document.getElementById("fen").classList.toggle("on", LANG==="en");
   document.getElementById("ftl").classList.toggle("on", LANG==="tl");
+  if (!map) return renderText();
+  updateFrameLabel();
   setLegend();
   if (FINDINGS){ renderFindings(); renderRail(); }
 }
@@ -424,7 +453,7 @@ function layoutMobile(){
   const top = Math.min(lg.getBoundingClientRect().top, mb.getBoundingClientRect().top);
   document.querySelector(".maplibregl-ctrl-bottom-right").style.bottom = mob && top ? (window.innerHeight-top)+"px" : "";
 }
-window.addEventListener("resize", layoutMobile);
+if (map) window.addEventListener("resize", layoutMobile);
 function railStep(d){
   const n = FINDINGS.findings.length;
   RAIL_I = Math.max(0, Math.min(n-1, RAIL_I + d));
@@ -514,7 +543,7 @@ function updateFrameLabel(){
   document.getElementById("frame-date").textContent = frameLabel(lapseCity(), CN[LANG]);
   layoutMobile();
 }
-map.on("moveend", updateFrameLabel);
+if (map) map.on("moveend", updateFrameLabel);
 function stopPlay(){ if (playing){ clearInterval(playing); playing=null; window.__diag.playing=false; document.getElementById("play").innerHTML="&#9654;"; } }
 function setMode(m){
   MODE = m; window.__diag.mode = m;
@@ -552,6 +581,10 @@ function marker(lngLat, color, label, onClick){
   return new maplibregl.Marker({element:el, anchor:"center"}).setLngLat(lngLat).addTo(map);
 }
 
+function rateStatus(c, t){
+  return c.anchor_mm_yr != null ? t.go : (c.verdict === "MARGINAL" ? t.marginal : t.measured);
+}
+
 function showCity(c){
   const t = CN[LANG], card=document.getElementById("card");
   document.getElementById("cd-name").textContent = NAMES[c.id] || c.id;
@@ -559,7 +592,7 @@ function showCity(c){
     `${Math.round(c.rate_mm_yr)} <small>${t.peryr}</small>`;
   let h = `<div style="margin:-4px 0 8px;font-size:12px;color:var(--muted)">${t.rate_lead} ${c.rate_mm_yr} ${t.peryr} (2016–2025).</div>`;
   const marginal = c.verdict === "MARGINAL";
-  const badgeText = c.anchor_mm_yr != null ? t.go : (marginal ? t.marginal : t.measured);
+  const badgeText = rateStatus(c, t);
   h += `<span class="badge ${marginal ? "b-lim" : "b-go"}">${badgeText}</span>`;
   h += `<div style="height:8px"></div>`;
   if (c.anchor_mm_yr) h += `<div class="kv"><span>${t.anchor} (Sulapas et al., 2024)</span><span>${c.anchor_mm_yr} ${t.peryr}</span></div>`;
@@ -586,7 +619,7 @@ function closeCard(){ document.getElementById("card").style.display="none"; docu
 document.getElementById("cd-close").onclick = closeCard;
 
 // find-your-city: jump to a measured city or a coherence-limited marker
-function buildFindCity(data){
+function populateCities(data){
   const sel = document.getElementById("findcity");
   const og = document.createElement("optgroup"); og.label = "Measured";
   for (const c of data.cities){ const o=document.createElement("option"); o.value="c:"+c.id; o.textContent=NAMES[c.id]||c.id; og.appendChild(o); }
@@ -594,6 +627,10 @@ function buildFindCity(data){
   const ol = document.createElement("optgroup"); ol.label = "Coherence-limited";
   for (const x of (data.coherence_limited||[])){ if(!LIMPOS[x.id])continue; const o=document.createElement("option"); o.value="l:"+x.id; o.textContent=NAMES[x.id]||x.id; ol.appendChild(o); }
   sel.appendChild(ol);
+  return sel;
+}
+function buildFindCity(data){
+  const sel = populateCities(data);
   sel.onchange = ()=>{
     const v = sel.value; if (!v) return;
     const [kind,id] = [v.slice(0,1), v.slice(2)];
@@ -603,7 +640,68 @@ function buildFindCity(data){
   };
 }
 
-map.on("load", async ()=>{
+let textState = "loading";
+function renderText(){
+  const t = CN[LANG], el = id=>document.getElementById(id);
+  const sel = el("findcity");
+  el("text-status").textContent = textState ? t.noMap + " " + t[textState] : t.noMap;
+  el("text-method").textContent = t.method;
+  el("text-disc").textContent = t.disc;
+  el("month-label").textContent = t.month;
+  sel.setAttribute("aria-label", t.findcity);
+  if (textState) return;
+  const groups = sel.querySelectorAll("optgroup");
+  groups[0].label = LANG==="en" ? "Measured" : "May sukat";
+  groups[1].label = t.limited;
+  const c = CITIES.find(city=>"c:"+city.id===sel.value);
+  const limited = sel.value.startsWith("l:");
+  el("text-rate").textContent = limited ? t.limited + ". " + t.limited_body
+    : c ? `${t.rate_lead} ${c.rate_mm_yr} ${t.peryr} (2016–2025). ${rateStatus(c,t)}` : "";
+  el("month-row").hidden = !c?.lapse?.length;
+  el("text-frame").textContent = c ? frameLabel(c,t) : "";
+}
+
+async function startText(){
+  const el = id=>document.getElementById(id);
+  const sel = el("findcity"), month = el("month");
+  document.body.classList.add("text-view");
+  el("text-panel").hidden = el("text-status").hidden = false;
+  sel.hidden = true;
+  applyLang();
+  try {
+    const response = await fetch("data/cities.json");
+    if (!response.ok) throw Error("City data unavailable");
+    const data = await response.json();
+    if (!Array.isArray(data.cities) || !data.cities.length ||
+        !data.cities.every(c=>c.id && Number.isFinite(c.rate_mm_yr) &&
+          (!c.lapse || (Array.isArray(c.lapse) && c.lapse.every(f=>f?.date)))) ||
+        !Array.isArray(data.coherence_limited)) throw Error("Invalid city data");
+    CITIES = data.cities;
+    populateCities(data);
+    sel.onchange = ()=>{
+      const frames = CITIES.find(c=>"c:"+c.id===sel.value)?.lapse || [];
+      month.replaceChildren();
+      frames.forEach((f,i)=>{
+        const option = document.createElement("option");
+        option.value = String(i);
+        option.textContent = f.date;
+        month.appendChild(option);
+      });
+      FRAME = frames.length-1;
+      month.value = String(FRAME);
+      renderText();
+    };
+    month.onchange = ()=>{ FRAME = Number(month.value); renderText(); };
+    textState = null;
+    sel.hidden = false;
+  } catch (error) {
+    textState = "dataError";
+  }
+  renderText();
+}
+
+if (!map) startText();
+else map.on("load", async ()=>{
   loadBase();  // no await: the data does not wait for the base map
   const data = await (await fetch("data/cities.json")).json();
   CITIES = data.cities;
