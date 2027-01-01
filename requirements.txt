@@ -2,7 +2,7 @@
 asf-search==9.0.9
 hyp3-sdk==6.2.0
 earthengine-api==1.6.15
-pytest==8.4.2
+pytest==9.0.3
 
 # Geo stack for the overlay/tiling phase (Phase 2/3). Pins mirror the verified
 # set from the sibling repo shake-exposure-ph on this machine; install when
